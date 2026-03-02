@@ -1,0 +1,215 @@
+// Auction Bharat - Prisma Schema
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  passwordHash  String    @map("password_hash")
+  name          String
+  phone         String?
+  role          String    @default("USER") // ADMIN | SELLER | USER
+  avatar        String?
+  emailVerified Boolean   @default(false) @map("email_verified")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+
+  listings         Listing[]
+  favorites        Favorite[]
+  bids             Bid[]
+  notifications    Notification[]
+  reminders        AuctionReminder[]
+  payments         Payment[]
+  savedSearches    SavedSearch[]
+  emailLogs        EmailLog[]
+  emailUnsubscribes EmailUnsubscribe[]
+}
+
+model Listing {
+  id              String          @id @default(cuid())
+  title           String
+  slug            String          @unique
+  description     String
+  category        String          // AuctionCategory enum values
+  status          String          @default("DRAFT") // DRAFT | ACTIVE | CLOSED | CANCELLED
+  basePrice       Decimal         @map("base_price")
+  reservePrice    Decimal?        @map("reserve_price")
+  currentBid      Decimal?        @map("current_bid")
+  bidIncrement    Decimal         @map("bid_increment")
+  startDate       DateTime        @map("start_date")
+  endDate         DateTime        @map("end_date")
+  address         String?
+  state           String?
+  city            String?
+  pincode         String?
+  latitude        Float?
+  longitude       Float?
+  source          String?        // e.g. "SARFAESI", "Bank X", scraper name
+  sourceUrl       String?        @map("source_url")
+  scrapedAt       DateTime?      @map("scraped_at")
+  bankName        String?        @map("bank_name")
+  auctionType     String?        @map("auction_type")
+  isVerified      Boolean         @default(false) @map("is_verified")
+  isFeatured      Boolean         @default(false) @map("is_featured")
+  isPaidListing   Boolean         @default(false) @map("is_paid_listing")
+  viewCount       Int             @default(0) @map("view_count")
+  metaTitle       String?         @map("meta_title")
+  metaDescription String?         @map("meta_description")
+  createdAt       DateTime        @default(now()) @map("created_at")
+  updatedAt       DateTime        @updatedAt @map("updated_at")
+  userId          String          @map("user_id")
+
+  user       User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  images     ListingImage[]
+  favorites  Favorite[]
+  bids       Bid[]
+  reminders  AuctionReminder[]
+  payment    Payment?
+
+  @@index([city])
+  @@index([state])
+  @@index([category])
+  @@index([endDate])
+  @@index([reservePrice])
+}
+
+model ListingImage {
+  id        String   @id @default(cuid())
+  url       String
+  order     Int      @default(0)
+  listingId String   @map("listing_id")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  listing Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@index([listingId])
+}
+
+model Favorite {
+  id        String   @id @default(cuid())
+  userId    String   @map("user_id")
+  listingId String   @map("listing_id")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  listing Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, listingId])
+  @@index([userId])
+  @@index([listingId])
+}
+
+model Bid {
+  id        String   @id @default(cuid())
+  amount    Decimal
+  userId    String   @map("user_id")
+  listingId String   @map("listing_id")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  listing Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@index([listingId])
+  @@index([userId])
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  title     String
+  body      String
+  read      Boolean  @default(false)
+  userId    String   @map("user_id")
+  listingId String?  @map("listing_id")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model AuctionReminder {
+  id        String   @id @default(cuid())
+  userId    String   @map("user_id")
+  listingId String   @map("listing_id")
+  remindAt  DateTime @map("remind_at")
+  sent      Boolean  @default(false)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  listing Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, listingId])
+  @@index([userId])
+  @@index([listingId])
+}
+
+model Payment {
+  id            String   @id @default(cuid())
+  amount        Decimal
+  currency      String   @default("INR")
+  razorpayId    String?  @map("razorpay_id")
+  razorpayOrder String?  @map("razorpay_order")
+  status        String   // pending, captured, failed
+  userId        String   @map("user_id")
+  listingId     String   @unique @map("listing_id")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  listing Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model SavedSearch {
+  id        String   @id @default(cuid())
+  userId    String   @map("user_id")
+  state     String?
+  city      String?
+  category  String?
+  minPrice  Float?   @map("min_price")
+  maxPrice  Float?   @map("max_price")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([state])
+  @@index([category])
+}
+
+model EmailLog {
+  id     String   @id @default(cuid())
+  userId String?  @map("user_id")
+  to     String
+  subject String
+  type   String
+  status String
+  error  String?
+  sentAt DateTime @default(now()) @map("sent_at")
+  meta   String?
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([type])
+  @@index([sentAt])
+}
+
+model EmailUnsubscribe {
+  id        String   @id @default(cuid())
+  userId    String   @map("user_id")
+  type      String
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, type])
+  @@index([userId])
+}

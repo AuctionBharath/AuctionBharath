@@ -1,0 +1,43 @@
+import { create } from "zustand";
+import { persist } from "zustand/middleware";
+
+export type User = {
+  id: string;
+  email: string;
+  name: string;
+  phone?: string;
+  role: "ADMIN" | "SELLER" | "USER";
+  avatar?: string;
+  createdAt?: string;
+};
+
+type AuthState = {
+  user: User | null;
+  token: string | null;
+  setAuth: (user: User | null, token: string | null) => void;
+  logout: () => void;
+};
+
+export const useAuthStore = create<AuthState>()(
+  persist(
+    (set) => ({
+      user: null,
+      token: null,
+      setAuth: (user, token) => {
+        if (typeof window !== "undefined") {
+          if (token) localStorage.setItem("token", token);
+          else localStorage.removeItem("token");
+        }
+        set({ user, token });
+      },
+      logout: () => {
+        if (typeof window !== "undefined") {
+          localStorage.removeItem("token");
+          localStorage.removeItem("user");
+        }
+        set({ user: null, token: null });
+      },
+    }),
+    { name: "auth-storage", partialize: (s) => ({ user: s.user, token: s.token }) }
+  )
+);
