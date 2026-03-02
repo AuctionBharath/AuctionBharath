@@ -37,7 +37,7 @@ Or use the full stack with Docker Compose (see below).
 ### 2. Backend
 
 ```bash
-cd backend
+cd Backend
 cp .env.example .env
 # Edit .env: set DATABASE_URL if different (e.g. postgresql://postgres:postgres@localhost:5432/auction_bharat)
 npm install
@@ -52,7 +52,7 @@ API runs at **http://localhost:4000**.
 ### 3. Frontend
 
 ```bash
-cd frontend
+cd Frontend
 cp .env.example .env.local
 # Set NEXT_PUBLIC_API_URL=http://localhost:4000 if needed
 npm install
@@ -75,13 +75,13 @@ docker compose up -d
 Then seed and run frontend locally:
 
 ```bash
-cd backend && npx prisma db seed
-cd ../frontend && npm run dev
+cd Backend && npx prisma db seed
+cd ../Frontend && npm run dev
 ```
 
 ## Environment Variables
 
-### Backend (`backend/.env`)
+### Backend (`Backend/.env`)
 
 | Variable         | Description                          |
 |------------------|--------------------------------------|
@@ -95,7 +95,7 @@ cd ../frontend && npm run dev
 | RAZORPAY_KEY_ID  | (Optional) Razorpay                  |
 | RAZORPAY_KEY_SECRET | (Optional) Razorpay               |
 
-### Frontend (`frontend/.env.local`)
+### Frontend (`Frontend/.env.local`)
 
 | Variable             | Description        |
 |----------------------|--------------------|
@@ -106,7 +106,7 @@ cd ../frontend && npm run dev
 After migrations:
 
 ```bash
-cd backend && npm run db:seed
+cd Backend && npm run db:seed
 ```
 
 Creates:
@@ -143,7 +143,7 @@ Creates:
 ## Project Structure
 
 ```
-├── backend/
+├── Backend/
 │   ├── prisma/
 │   │   ├── schema.prisma
 │   │   ├── migrations/
@@ -159,7 +159,7 @@ Creates:
 │   ├── Dockerfile
 │   ├── Dockerfile.dev
 │   └── package.json
-├── frontend/
+├── Frontend/
 │   ├── app/ (App Router pages)
 │   ├── components/
 │   ├── lib/ (api, utils)

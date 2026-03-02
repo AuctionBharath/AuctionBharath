@@ -12,7 +12,7 @@ services:
 
   api:
     build:
-      context: ./backend
+      context: ./Backend
       dockerfile: Dockerfile.dev
     ports:
       - "4000:4000"
